@@ -1,0 +1,320 @@
+<html><head><base href="https://websim.ai" /><title>Dynamic AI Composer - WebSim.ai</title><style>
+    body, html {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        font-family: Arial, sans-serif;
+        background-color: #1a1a1a;
+        color: #fff;
+        overflow: hidden;
+    }
+    #canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+    }
+    #controls {
+        position: absolute;
+        bottom: 20px;
+        left: 20px;
+        background-color: rgba(0, 0, 0, 0.7);
+        padding: 10px;
+        border-radius: 5px;
+        z-index: 2;
+    }
+    button, select {
+        background-color: #4CAF50;
+        border: none;
+        color: white;
+        padding: 10px 20px;
+        text-align: center;
+        text-decoration: none;
+        display: inline-block;
+        font-size: 16px;
+        margin: 4px 2px;
+        cursor: pointer;
+        border-radius: 5px;
+    }
+    #info {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        background-color: rgba(0, 0, 0, 0.7);
+        padding: 10px;
+        border-radius: 5px;
+        z-index: 2;
+    }
+    #sheet-music {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        max-width: 80%;
+        max-height: 70%;
+        z-index: 0;
+        opacity: 0.3;
+    }
+</style></head><body>
+<canvas id="canvas"></canvas>
+<img id="sheet-music" alt="Generated sheet music" src="" style="display: none;">
+<div id="controls">
+    <button id="generateButton">Generate Music</button>
+    <button id="playButton">Play</button>
+    <button id="stopButton">Stop</button>
+    <select id="generationMethod">
+        <option value="classical">Classical</option>
+        <option value="jazz">Jazz</option>
+        <option value="minimalist">Minimalist</option>
+        <option value="algorithmic">Algorithmic</option>
+    </select>
+</div>
+<div id="info">
+    <p>Generation Method: <span id="method">-</span></p>
+    <p>Style: <span id="style">-</span></p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const generateButton = document.getElementById('generateButton');
+    const playButton = document.getElementById('playButton');
+    const stopButton = document.getElementById('stopButton');
+    const methodSpan = document.getElementById('method');
+    const styleSpan = document.getElementById('style');
+    const sheetMusic = document.getElementById('sheet-music');
+    const generationMethodSelect = document.getElementById('generationMethod');
+
+    let isPlaying = false;
+    let currentComposition = null;
+    let startTime;
+    let particles = [];
+
+    const synth = new Tone.PolySynth().toDestination();
+
+    const styles = {
+        classical: ['Baroque', 'Classical', 'Romantic', 'Modern'],
+        jazz: ['Swing', 'Bebop', 'Cool', 'Fusion'],
+        minimalist: ['Repetitive', 'Phasing', 'Drone', 'Process'],
+        algorithmic: ['Cellular Automata', 'Markov Chain', 'Fractal', 'Neural']
+    };
+
+    function generateClassicalComposition() {
+        const notes = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'];
+        const composition = [];
+        for (let i = 0; i < 32; i++) {
+            composition.push({
+                note: notes[Math.floor(Math.random() * notes.length)],
+                duration: ['8n', '4n', '2n'][Math.floor(Math.random() * 3)]
+            });
+        }
+        return composition;
+    }
+
+    function generateJazzComposition() {
+        const notes = ['C4', 'Eb4', 'F4', 'G4', 'Bb4', 'C5'];
+        const composition = [];
+        for (let i = 0; i < 32; i++) {
+            composition.push({
+                note: notes[Math.floor(Math.random() * notes.length)],
+                duration: ['16n', '8n', '4n'][Math.floor(Math.random() * 3)]
+            });
+        }
+        return composition;
+    }
+
+    function generateMinimalistComposition() {
+        const notes = ['C4', 'E4', 'G4'];
+        const composition = [];
+        for (let i = 0; i < 64; i++) {
+            composition.push({
+                note: notes[i % notes.length],
+                duration: '8n'
+            });
+        }
+        return composition;
+    }
+
+    function generateAlgorithmicComposition() {
+        const notes = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'];
+        const composition = [];
+        let currentNote = Math.floor(Math.random() * notes.length);
+        for (let i = 0; i < 32; i++) {
+            composition.push({
+                note: notes[currentNote],
+                duration: '16n'
+            });
+            currentNote = (currentNote + [-1, 0, 1][Math.floor(Math.random() * 3)] + notes.length) % notes.length;
+        }
+        return composition;
+    }
+
+    function generateComposition() {
+        const method = generationMethodSelect.value;
+        const style = styles[method][Math.floor(Math.random() * styles[method].length)];
+        methodSpan.textContent = method;
+        styleSpan.textContent = style;
+
+        return new Promise((resolve) => {
+            setTimeout(() => {
+                let composition;
+                switch (method) {
+                    case 'classical':
+                        composition = generateClassicalComposition();
+                        break;
+                    case 'jazz':
+                        composition = generateJazzComposition();
+                        break;
+                    case 'minimalist':
+                        composition = generateMinimalistComposition();
+                        break;
+                    case 'algorithmic':
+                        composition = generateAlgorithmicComposition();
+                        break;
+                }
+                resolve(composition);
+            }, 1000);
+        });
+    }
+
+    function generateSheetMusic() {
+        return new Promise((resolve) => {
+            setTimeout(() => {
+                const placeholderUrl = `https://via.placeholder.com/800x600.png?text=Generated+${generationMethodSelect.value.charAt(0).toUpperCase() + generationMethodSelect.value.slice(1)}+Sheet+Music`;
+                resolve(placeholderUrl);
+            }, 1000);
+        });
+    }
+
+    generateButton.addEventListener('click', async () => {
+        generateButton.disabled = true;
+        generateButton.textContent = 'Generating...';
+        
+        currentComposition = await generateComposition();
+        const sheetMusicUrl = await generateSheetMusic();
+        
+        sheetMusic.src = sheetMusicUrl;
+        sheetMusic.style.display = 'block';
+        
+        generateButton.disabled = false;
+        generateButton.textContent = 'Generate Music';
+    });
+
+    playButton.addEventListener('click', () => {
+        if (!isPlaying && currentComposition) {
+            isPlaying = true;
+            startTime = Tone.now();
+            let time = 0;
+            currentComposition.forEach(({ note, duration }) => {
+                synth.triggerAttackRelease(note, duration, startTime + time);
+                time += Tone.Time(duration).toSeconds();
+            });
+            setTimeout(() => {
+                isPlaying = false;
+            }, time * 1000);
+        }
+    });
+
+    stopButton.addEventListener('click', () => {
+        isPlaying = false;
+        synth.releaseAll();
+    });
+
+    function getNoteY(note) {
+        const noteMap = {'C': 0, 'D': 1, 'E': 2, 'F': 3, 'G': 4, 'A': 5, 'B': 6};
+        return canvas.height - ((noteMap[note.charAt(0)] + (note.charAt(1) - 4) * 7) / 14) * canvas.height;
+    }
+
+    function createParticle(x, y, color) {
+        return {
+            x,
+            y,
+            color,
+            radius: Math.random() * 3 + 1,
+            velocity: {
+                x: Math.random() * 2 - 1,
+                y: Math.random() * 2 - 1
+            },
+            life: 100
+        };
+    }
+
+    function updateParticles() {
+        particles = particles.filter(p => p.life > 0);
+        particles.forEach(p => {
+            p.x += p.velocity.x;
+            p.y += p.velocity.y;
+            p.life--;
+            p.radius *= 0.99;
+        });
+    }
+
+    function drawParticles() {
+        particles.forEach(p => {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = p.life / 100;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+        });
+    }
+
+    function render() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (isPlaying && currentComposition) {
+            const elapsedTime = Tone.now() - startTime;
+            let accumulatedTime = 0;
+            
+            currentComposition.forEach(({ note, duration }, index) => {
+                const noteTime = Tone.Time(duration).toSeconds();
+                const x = (index / currentComposition.length) * canvas.width;
+                const baseY = getNoteY(note);
+                const progress = Math.max(0, Math.min(1, (elapsedTime - accumulatedTime) / noteTime));
+                const y = baseY + Math.sin(progress * Math.PI) * 50; // Vertical movement
+                
+                const radius = 10 + Math.sin(progress * Math.PI) * 5; // Pulsating effect
+                
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, 2 * Math.PI);
+                const color = `hsl(${(note.charAt(0).charCodeAt(0) - 65) * 30}, 100%, ${50 + progress * 50}%)`;
+                ctx.fillStyle = color;
+                ctx.fill();
+                
+                // Create particles
+                if (progress > 0 && progress < 1) {
+                    for (let i = 0; i < 3; i++) {
+                        particles.push(createParticle(x, y, color));
+                    }
+                }
+                
+                accumulatedTime += noteTime;
+            });
+
+            // Draw connecting lines
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height / 2);
+            currentComposition.forEach(({ note }, index) => {
+                const x = (index / currentComposition.length) * canvas.width;
+                const y = getNoteY(note);
+                ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.stroke();
+        }
+
+        updateParticles();
+        drawParticles();
+
+        requestAnimationFrame(render);
+    }
+    render();
+</script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body></html>
